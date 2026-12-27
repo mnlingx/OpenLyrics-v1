@@ -1,33 +1,99 @@
-:root {
-  --bg: #0b0d12;
-  --text: #f6f4ee;
-  --muted: #a2a7b3;
-  --upcoming: #757b89;
-  --past: #4b505c;
-  --surface: #1c2029;
-  --accent: #ffd166;
-  --edge: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
+@font-face {
+  font-family: Figtree;
+  font-weight: 500 800;
+  font-display: swap;
+  src: url(../fonts/figtree-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
+@font-face {
+  font-family: Figtree;
+  font-weight: 500 800;
+  font-display: swap;
+  src: url(../fonts/figtree-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Registered as colours so the browser can fade them between songs. */
+@property --glow     { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --middle   { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --edge     { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --panel    { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --track    { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --border   { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --dimmed   { syntax: "<color>"; inherits: true; initial-value: #000; }
+@property --progress { syntax: "<color>"; inherits: true; initial-value: #000; }
+
+:root {
+  /* Default palette. js/album-colors.js overrides these eight from the album art. */
+  --glow: #6b2240;
+  --middle: #35142a;
+  --edge: #1b0c17;
+  --panel: #2a1121;
+  --track: #6a4354;
+  --border: #8d6273;
+  --dimmed: #d0aeb8;
+  --progress: #ff9c80;
+
+  /* The same for every song. */
+  --current: #ffffff;
+  --on-white: #2a1121;
+  --title: #fff6f0;
+
+  /* Lyrics */
+  --scale: 1;
+  --current-size: 48px;
+  --previous-size: 20px;
+  --next-size: 26px;
+  --later-size: 22px;
+  --line-gap: 14px;
+
+  /* Layout */
+  --glow-shape: 90% 130% at 8% 0%;
+  --settings-width: 410px;
+  --left: max(56px, calc(env(safe-area-inset-left) + 8px));
+  --right: max(56px, calc(env(safe-area-inset-right) + 8px));
+  --top: max(20px, calc(env(safe-area-inset-top) + 17px));
+  --bottom: max(18px, env(safe-area-inset-bottom));
+
+  transition: --glow .6s, --middle .6s, --edge .6s, --panel .6s, --track .6s, --border .6s, --dimmed .6s, --progress .6s;
+}
+
+@media (orientation: portrait) {
+  :root {
+    --glow-shape: 130% 80% at 10% 0%;
+    --line-gap: 22px;
+    --left: 24px;
+    --right: 24px;
+    --bottom: max(18px, calc(env(safe-area-inset-bottom) + 13px));
+  }
+}
+
+body[data-text-size="small"] { --scale: .84; }
+body[data-text-size="large"] { --scale: 1.2; }
 
 * { box-sizing: border-box; margin: 0; }
 [hidden] { display: none !important; }
 
-html, body { height: 100%; overflow: hidden; background: var(--bg); }
+html, body { height: 100%; overflow: hidden; background-color: var(--edge); }
 
 body {
-  color: var(--text);
-  font: 17px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-image: radial-gradient(var(--glow-shape), var(--glow) 0%, var(--middle) 48%, var(--edge) 100%);
+  color: var(--title);
+  font: 500 17px/1.4 Figtree, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
   touch-action: manipulation;
 }
 
+h1, h2, h3 { font-weight: 800; }
+
 button {
-  min-height: 48px;
+  min-height: 44px;
   padding: 0 18px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--surface);
-  color: var(--text);
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: none;
+  color: var(--title);
   font: inherit;
   font-weight: 600;
   white-space: nowrap;
@@ -35,109 +101,230 @@ button {
 }
 button:active { opacity: .7; }
 button:disabled { opacity: .4; }
-button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-button.primary { background: var(--accent); color: #1a1400; }
+button:focus-visible { outline: 3px solid var(--current); outline-offset: 2px; }
+button.primary, button[aria-pressed="true"] { background: var(--current); color: var(--on-white); }
+button.link {
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 
-/* Welcome */
+/* Connect */
 #welcome, #player { display: none; height: 100dvh; }
 body[data-screen="welcome"] #welcome { display: flex; }
-body[data-screen="player"] #player { display: flex; }
+body[data-screen="player"] #player { display: block; }
 
 #welcome {
   flex-direction: column;
+  align-items: center;
   justify-content: safe center;
   gap: 16px;
-  max-width: 460px;
-  margin: 0 auto;
-  padding: 24px var(--edge);
+  padding: var(--top) var(--right) var(--bottom) var(--left);
   overflow-y: auto;
+  text-align: center;
 }
-#welcome h1 { font-size: 40px; line-height: 1.1; letter-spacing: -.02em; }
-#welcome p { color: var(--muted); }
-#welcome button { min-height: 56px; flex: none; }
+#welcome h1 { font-size: 44px; line-height: 1.15; letter-spacing: -.01em; }
+#welcome p { max-width: 520px; color: var(--dimmed); font-size: 19px; }
+#welcome button { flex: none; }
+#login { min-height: 60px; margin-top: 4px; padding: 0 36px; border: 0; font-size: 20px; }
 #welcome-error:empty { display: none; }
-#welcome #welcome-error { color: var(--accent); }
-#setup { display: grid; gap: 8px; font-size: 15px; }
-#redirect-uri { color: var(--text); overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+#welcome #welcome-error { color: var(--title); font-weight: 600; }
+#setup { display: grid; gap: 8px; }
+#welcome #setup p { font-size: 15px; }
+#redirect-uri { overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
 
 /* Player */
-#player { flex-direction: column; position: relative; }
+#player { position: relative; overflow: hidden; }
+#stage { position: relative; display: flex; flex-direction: column; height: 100%; }
 
 header {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 14px;
-  min-height: 48px;
-  padding: calc(12px + env(safe-area-inset-top)) var(--edge) 12px;
+  padding: var(--top) var(--right) 8px var(--left);
 }
-#art { width: 48px; height: 48px; border-radius: 4px; object-fit: cover; }
-.track { flex: 1; min-width: 0; }
+#art { flex: none; width: 48px; height: 48px; border-radius: 8px; object-fit: cover; }
+.track { flex: 1; min-width: 0; min-height: 48px; display: flex; flex-direction: column; justify-content: center; }
 #title, #artist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#title { font-size: 18px; line-height: 1.3; }
-#artist { color: var(--muted); font-size: 16px; }
-#sleep-note { max-width: 130px; color: var(--accent); font-size: 14px; line-height: 1.25; text-align: right; }
-
-#lyrics { position: relative; flex: 1; min-height: 0; overflow: hidden; padding: 0 var(--edge); }
-#lyrics[data-mode="synced"] {
-  -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 82%, transparent);
-  mask-image: linear-gradient(transparent, #000 12%, #000 82%, transparent);
+#title { font-size: 17px; font-weight: 600; line-height: 1.2; }
+#artist { color: var(--dimmed); font-size: 15px; line-height: 1.25; }
+#paused-pill {
+  display: none;
+  flex: none;
+  padding: 4px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 600;
 }
-#lyrics[data-mode="plain"] { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.paused #paused-pill { display: block; }
+#open-settings { display: grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; }
+#open-settings svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 
-.lines {
-  position: absolute;
-  inset: 0 var(--edge) auto;
-  padding: 0;
-  list-style: none;
-  transition: transform .45s cubic-bezier(.2, .8, .2, 1);
-  will-change: transform;
-}
-.lines.still { transition: none; }
+#lyrics { position: relative; flex: 1; min-height: 0; overflow: hidden; padding: 0 var(--right) 0 var(--left); }
+
+/* Lines with timing. js/lyrics-view.js gives the visible ones a role and a position. */
+.lines { position: relative; display: grid; row-gap: var(--line-gap); padding: 0; list-style: none; }
 .lines li {
-  padding: .28em 0;
-  color: var(--upcoming);
-  font-size: clamp(34px, 6.2vmax, 76px);
-  font-weight: 750;
-  line-height: 1.14;
-  letter-spacing: -.02em;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  color: var(--dimmed);
+  font-size: calc(var(--previous-size) * var(--scale));
+  line-height: 1.2;
   overflow-wrap: break-word;
   text-wrap: balance;
-  transition: color .25s;
+  transform-origin: 0 0;
+  visibility: hidden;
 }
-.lines li.past { color: var(--past); }
-.lines li[aria-current] { color: var(--text); }
-.paused .lines li[aria-current] { color: var(--muted); }
+.lines li[data-role] { visibility: visible; }
+.lines li[data-role="next"] { font-size: calc(var(--next-size) * var(--scale)); }
+.lines li[data-role="later"] { font-size: calc(var(--later-size) * var(--scale)); }
+.lines li[data-role="current"] {
+  color: var(--current);
+  font-size: calc(var(--current-size) * var(--scale));
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -.01em;
+  overflow-wrap: normal;
+}
+.lines li.gap { padding-bottom: 22px; }
+.paused .lines li[data-role="current"] { color: var(--dimmed); }
 
-.plain { padding: 8px 0 40vh; }
-.plain .note { margin-bottom: 20px; color: var(--accent); }
-.plain .text { white-space: pre-wrap; font-size: clamp(26px, 4vmax, 44px); font-weight: 650; line-height: 1.35; }
+.dots { display: flex; gap: calc(18px * var(--scale)); }
+.dots span {
+  width: calc(24px * var(--scale));
+  height: calc(24px * var(--scale));
+  border-radius: 50%;
+  background: var(--current);
+  animation: dot 2.4s infinite;
+}
+.dots span:nth-child(2) { background: var(--dimmed); animation-delay: -1.6s; }
+.dots span:nth-child(3) { background: var(--track); animation-delay: -.8s; }
+.paused .dots span { animation-play-state: paused; }
+@keyframes dot {
+  0%, 100% { background: var(--current); }
+  33% { background: var(--dimmed); }
+  67% { background: var(--track); }
+}
 
-.message { display: flex; flex-direction: column; justify-content: center; gap: 10px; height: 100%; }
-.message h2 { font-size: clamp(34px, 6vmax, 64px); line-height: 1.1; letter-spacing: -.02em; }
-.message p { color: var(--muted); font-size: 20px; }
+.instrumental, .message { display: flex; flex-direction: column; justify-content: center; height: 100%; }
+.instrumental { gap: 36px; color: var(--dimmed); font-size: calc(var(--next-size) * var(--scale)); line-height: 1.2; }
+.message { gap: 10px; }
+.message h2, .missing h2 { font-size: 40px; line-height: 1.15; letter-spacing: -.01em; overflow-wrap: break-word; }
+.message p { color: var(--dimmed); font-size: 18px; }
 
+/* Lyrics without timing */
+#lyrics[data-mode="plain"] {
+  overflow-y: auto;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 20px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 20px), transparent);
+}
+.plain { padding: 4px 0 40px; }
+.plain .note { margin-bottom: 10px; color: var(--dimmed); font-size: 15px; }
+.plain .text {
+  padding: 5.5px 0;
+  color: var(--current);
+  font-size: calc(28px * var(--scale));
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+}
+.plain .break { height: 24px; }
+
+/* Nothing playing, and no lyrics found: only the settings button stays in the header. */
+#stage:has(#lyrics:is([data-mode="idle"], [data-mode="missing"])) header { position: absolute; z-index: 1; top: 0; right: 0; }
+#stage:has(#lyrics:is([data-mode="idle"], [data-mode="missing"])) :is(#art, .track) { display: none; }
+#stage:has(#lyrics[data-mode="idle"]) #paused-pill { display: none; }
+
+#lyrics[data-mode="idle"] { text-align: center; }
+#lyrics[data-mode="idle"] .message { gap: 16px; }
+#lyrics[data-mode="idle"] p { color: var(--title); }
+
+.missing { display: flex; align-items: center; gap: 36px; height: 100%; padding-top: 24px; }
+.missing > div { min-width: 0; }
+.missing img { flex: none; width: min(250px, 64dvh); aspect-ratio: 1; border-radius: 8px; object-fit: cover; }
+.missing h2 { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.missing .artist { margin: 8px 0 20px; color: var(--dimmed); font-size: 22px; line-height: 1.25; }
+
+/* Bottom */
+#sleep-note { padding: 4px var(--right) 0 var(--left); color: var(--dimmed); font-size: 14px; }
 #status {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px var(--edge) calc(10px + env(safe-area-inset-bottom));
-  color: var(--accent);
+  padding: 6px var(--right) 6px var(--left);
+  font-size: 15px;
+  font-weight: 600;
+}
+/* Clear the home indicator when the progress bar isn't there to do it. */
+#stage:has(#progress[hidden]) :is(#sleep-note, #status) { padding-bottom: var(--bottom); }
+#progress {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+  padding: 8px var(--right) var(--bottom) var(--left);
+}
+.bar { flex: 1; height: 4px; background: var(--track); }
+#progress-fill { width: 0; height: 100%; background: var(--progress); }
+#time { color: var(--dimmed); font-size: 14px; font-variant-numeric: tabular-nums; }
+
+/* Settings */
+#settings {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  width: min(var(--settings-width), 100%);
+  padding: var(--top) var(--right) var(--bottom) 28px;
+  overflow-y: auto;
+  background: var(--panel);
+  transform: translateX(100%);
+  visibility: hidden;
+  transition: transform .3s cubic-bezier(.2, .8, .2, 1), visibility .3s;
+}
+.settings-open #settings { transform: none; visibility: visible; }
+.settings-head { display: flex; align-items: center; justify-content: space-between; }
+#settings h2 { font-size: 24px; line-height: 1.2; }
+#settings h3 { margin-bottom: 6px; font-size: 16px; font-weight: 500; }
+#settings section { flex: none; }
+.row { display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; gap: 8px; }
+.row button { padding: 0 8px; }
+#demo-controls .row { grid-template-columns: repeat(2, 1fr); }
+#offset { font-size: 20px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }
+#exit { flex: none; align-self: flex-start; }
+
+@media (orientation: portrait) {
+  #settings { padding-left: var(--left); }
+  .missing { flex-direction: column; align-items: flex-start; justify-content: center; gap: 28px; }
+  .missing img { width: min(300px, 100%); }
 }
 
-/* Controls stay hidden until the lyrics are tapped. */
-footer { display: none; }
-.show-controls footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 10px 24px;
-  padding: 12px var(--edge) calc(12px + env(safe-area-inset-bottom));
+/* Side by side in landscape: the lyrics stay visible, a little smaller, while settings are open. */
+@media (orientation: landscape) {
+  .settings-open #stage { width: calc(100% - var(--settings-width)); }
+  .settings-open :is(header, #progress) { display: none; }
+  .settings-open {
+    --right: 28px;
+    --current-size: 40px;
+    --previous-size: 18px;
+    --next-size: 22px;
+  }
+  .settings-open #settings { padding-right: max(56px, calc(env(safe-area-inset-right) + 8px)); }
+  .settings-open .missing img { display: none; }
+  .settings-open :is(#sleep-note, #status) { padding-bottom: var(--bottom); }
 }
-.group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.group button { padding: 0 10px; }
-#offset { min-width: 94px; color: var(--muted); font-size: 15px; text-align: center; font-variant-numeric: tabular-nums; }
 
 @media (prefers-reduced-motion: reduce) {
-  .lines, .lines li { transition: none; }
+  :root, #settings { transition: none; }
+  .dots span { animation: none; }
 }

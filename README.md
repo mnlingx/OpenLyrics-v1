@@ -21,8 +21,9 @@ Spotify logins last 180 days, then the app asks you to log in again.
 
 ## Using it
 
-- Tap the lyrics to show or hide the controls.
-- **Earlier / Later** shifts the lyrics to make up for Bluetooth or car audio delay. The setting is remembered.
+- The round button opens settings: text size, lyric timing and disconnect. In demo mode it also has playback buttons.
+- Colours come from the album art. Without readable art, the default palette is used.
+- **Earlier / Later** shifts the lyrics to make up for Bluetooth or car audio delay. Both settings are remembered.
 - Skips, seeks and pauses are picked up at the next poll, within about 5 seconds.
 
 ## Code
@@ -34,9 +35,12 @@ Spotify logins last 180 days, then the app asks you to log in again.
 | `js/lyrics-timing.js` | LRC parsing, current line, local playback clock | No |
 | `js/lrclib.js` | Finding and caching lyrics | No |
 | `js/demo.js` | Pretend player and lyrics for demo mode | No |
+| `js/album-colors.js` | Theme colours from the album art | Canvas only |
 | `js/lyrics-view.js`, `js/wake-lock.js`, `js/app.js` | Display, screen wake lock, wiring | Yes |
 
 The player and the timing code only share a snapshot object:
 `{ track, positionMs, isPlaying, capturedAt, uncertaintyMs }`.
 
-Lyrics come from [LRCLIB](https://lrclib.net).
+The default palette and all sizes are CSS variables at the top of `css/style.css`.
+
+Lyrics come from [LRCLIB](https://lrclib.net). The font is [Figtree](https://github.com/erikdkennedy/figtree), under the licence in `fonts/OFL.txt`.

@@ -1,5 +1,6 @@
 // Wires the modules to the page.
 
+import { paletteFor } from './album-colors.js';
 import { SPOTIFY_CLIENT_ID } from './config.js';
 import { DemoLyrics, DemoPlayer } from './demo.js';
 import { LrclibProvider } from './lrclib.js';
@@ -12,8 +13,11 @@ import { ScreenWakeLock } from './wake-lock.js';
 const OFFSET_KEY = 'lyrics.offsetMs';
 const OFFSET_STEP_MS = 250;
 const OFFSET_LIMIT_MS = 5000;
+const TEXT_SIZE_KEY = 'lyrics.textSize';
+const TEXT_SIZES = ['small', 'medium', 'large'];
 
 const $ = (id) => document.getElementById(id);
+const COLOR_VARIABLES = ['--glow', '--middle', '--edge', '--panel', '--track', '--border', '--dimmed', '--progress'];
 const boundFetch = (...args) => fetch(...args);
 
 const redirectUri = new URL('./', location.href).href;
@@ -33,6 +37,7 @@ let track = null;
 let syncedLines = null;
 let lyricsRequest = null;
 let lineTimer = null;
+let progressTimer = null;
 let offsetMs = Number(localStorage.getItem(OFFSET_KEY)) || 0;
 
 // ---- Playback ----
@@ -41,8 +46,8 @@ function start(player, lyrics, isDemo) {
   lyricsSource = lyrics;
   document.body.dataset.screen = 'player';
   $('demo-controls').hidden = !isDemo;
-  $('exit').textContent = isDemo ? 'Exit demo' : 'Log out';
-  view.showMessage('Checking what’s playing…');
+  $('exit').textContent = isDemo ? 'Exit demo' : 'Disconnect Spotify';
+  view.showIdle('Checking what’s playing…');
   poller = new PlaybackPoller({ fetchPlayback: player.fetchPlayback, onSnapshot, onProblem });
   resume();
 }
@@ -52,11 +57,13 @@ function resume() {
   wakeLock.acquire();
   poller.sync();
   tick(false); // Best local guess until the poll answers.
+  showProgress();
 }
 
 function suspend() {
   poller?.pause();
   clearTimeout(lineTimer);
+  clearTimeout(progressTimer);
 }
 
 function onSnapshot(snapshot) {
@@ -64,7 +71,7 @@ function onSnapshot(snapshot) {
   if (!snapshot) {
     clock.reset();
     showTrack(null);
-    view.showMessage('Nothing playing', 'Start a song in Spotify and it will show up here.');
+    view.showIdle('Play something on Spotify', 'Lyrics start by themselves');
     return;
   }
   const jumped = clock.apply(snapshot);
@@ -74,6 +81,7 @@ function onSnapshot(snapshot) {
   }
   document.body.classList.toggle('paused', !snapshot.isPlaying);
   tick(!jumped);
+  showProgress();
 }
 
 function onProblem({ kind, error, retryInMs }) {
@@ -94,6 +102,7 @@ function stop(message = '') {
   clock.reset();
   showTrack(null);
   setStatus('');
+  toggleSettings(false);
   document.body.dataset.screen = 'welcome';
   $('welcome-error').textContent = message;
 }
@@ -113,6 +122,37 @@ function showTrack(next) {
   $('art').hidden = !next?.artUrl;
   if (next?.artUrl) $('art').src = next.artUrl;
   else $('art').removeAttribute('src');
+  showProgress();
+  showColors(next);
+}
+
+// ---- Theme and progress (display only) ----
+
+/** Fade to the track's album colours, or to the default palette in style.css. */
+async function showColors(forTrack) {
+  const palette = await paletteFor(forTrack?.artUrl);
+  if (forTrack !== track) return; // Skipped while the art was loading.
+  const root = document.documentElement;
+  for (const name of COLOR_VARIABLES) {
+    if (palette) root.style.setProperty(name, palette[name]);
+    else root.style.removeProperty(name);
+  }
+}
+
+function showProgress() {
+  clearTimeout(progressTimer);
+  const durationMs = track?.durationMs;
+  $('progress').hidden = !durationMs;
+  if (!durationMs) return;
+  const position = clock.position();
+  $('time').textContent = `${formatTime(position)} / ${formatTime(durationMs)}`;
+  $('progress-fill').style.width = `${Math.min(100, (position / durationMs) * 100)}%`;
+  if (clock.isPlaying) progressTimer = setTimeout(showProgress, 500);
+}
+
+function formatTime(ms) {
+  const seconds = Math.floor(ms / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
 // ---- Lyrics ----
@@ -144,8 +184,8 @@ function showLyrics(lyrics) {
     view.showSynced(syncedLines);
     tick(false);
   } else if (lyrics.type === 'plain') view.showPlain(lyrics.text);
-  else if (lyrics.type === 'instrumental') view.showMessage('Instrumental', 'No words in this one.');
-  else view.showMessage('No lyrics', 'None were found for this song.');
+  else if (lyrics.type === 'instrumental') view.showInstrumental();
+  else view.showMissing(track);
 }
 
 /** Highlight the current line, then sleep until the next one is due. */
@@ -166,9 +206,27 @@ function tick(animate = true) {
 function setOffset(ms) {
   offsetMs = Math.max(-OFFSET_LIMIT_MS, Math.min(OFFSET_LIMIT_MS, ms));
   localStorage.setItem(OFFSET_KEY, offsetMs);
-  const seconds = `${Math.abs(offsetMs) / 1000} s`;
-  $('offset').textContent = offsetMs === 0 ? 'In time' : `${seconds} ${offsetMs > 0 ? 'later' : 'earlier'}`;
+  const seconds = Math.abs(offsetMs) / 1000;
+  const sign = offsetMs > 0 ? '+' : offsetMs < 0 ? '−' : '';
+  $('offset').textContent = `${sign}${Number.isInteger(seconds) ? seconds.toFixed(1) : seconds} s`;
   tick();
+}
+
+function setTextSize(size) {
+  document.body.dataset.textSize = size;
+  for (const button of document.querySelectorAll('[data-size]')) {
+    button.setAttribute('aria-pressed', button.dataset.size === size);
+  }
+  view.refresh();
+}
+
+function toggleSettings(open) {
+  const wasOpen = document.body.classList.contains('settings-open');
+  document.body.classList.toggle('settings-open', open);
+  $('settings').inert = !open;
+  $('open-settings').setAttribute('aria-expanded', open);
+  if (open) $('close-settings').focus({ preventScroll: true });
+  else if (wasOpen) $('open-settings').focus({ preventScroll: true });
 }
 
 function startDemo() {
@@ -200,7 +258,15 @@ $('retry').addEventListener('click', () => {
 });
 $('earlier').addEventListener('click', () => setOffset(offsetMs - OFFSET_STEP_MS));
 $('later').addEventListener('click', () => setOffset(offsetMs + OFFSET_STEP_MS));
-$('lyrics').addEventListener('click', () => document.body.classList.toggle('show-controls'));
+for (const button of document.querySelectorAll('[data-size]')) {
+  button.addEventListener('click', () => {
+    localStorage.setItem(TEXT_SIZE_KEY, button.dataset.size);
+    setTextSize(button.dataset.size);
+  });
+}
+$('open-settings').addEventListener('click', () => toggleSettings(true));
+$('close-settings').addEventListener('click', () => toggleSettings(false));
+document.addEventListener('keydown', (event) => event.key === 'Escape' && toggleSettings(false));
 // Safari can refuse the wake lock until the first tap.
 document.addEventListener('click', () => poller && wakeLock.acquire());
 
@@ -221,6 +287,8 @@ async function init() {
     return location.replace(url);
   }
   setOffset(offsetMs);
+  const savedSize = localStorage.getItem(TEXT_SIZE_KEY);
+  setTextSize(TEXT_SIZES.includes(savedSize) ? savedSize : 'medium');
   $('redirect-uri').textContent = redirectUri;
   $('setup').hidden = Boolean(SPOTIFY_CLIENT_ID);
   $('login').disabled = !SPOTIFY_CLIENT_ID;

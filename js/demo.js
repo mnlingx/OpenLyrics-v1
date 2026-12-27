@@ -32,17 +32,20 @@ For songs without synced lyrics
 Skip again to see
 What happens when nothing is found`;
 
+// Between them, these reach every player screen and a bright, dark, grey and two-colour cover.
 const TRACKS = [
-  { title: 'Right on Time', durationMs: 60000, lyrics: { type: 'synced', lines: parseLrc(SYNCED) } },
-  { title: 'No Timestamps', durationMs: 45000, lyrics: { type: 'plain', text: PLAIN } },
-  { title: 'Nothing Found', durationMs: 30000, lyrics: { type: 'none' } },
-].map((track, i) => ({
+  { title: 'Right on Time', cover: 'sunset', durationMs: 60000, lyrics: { type: 'synced', lines: parseLrc(SYNCED) } },
+  { title: 'No Timestamps', cover: 'night', durationMs: 45000, lyrics: { type: 'plain', text: PLAIN } },
+  { title: 'Nothing Found', cover: 'mono', durationMs: 30000, lyrics: { type: 'none' } },
+  { title: 'No Words', cover: 'boat', durationMs: 30000, lyrics: { type: 'instrumental' } },
+  { nothingPlaying: true, durationMs: 15000 },
+].map(({ cover, ...track }, i) => ({
   ...track,
   key: `demo:${i}`,
   kind: 'track',
   artists: ['Demo Mode'],
   album: 'Demo',
-  artUrl: null,
+  artUrl: cover ? `demo/${cover}.svg` : null,
 }));
 
 export class DemoPlayer {
@@ -80,9 +83,10 @@ export class DemoPlayer {
   fetchPlayback = async () => {
     const sentAt = Date.now();
     this.#advance();
-    const { lyrics, ...track } = TRACKS[this.#index];
+    const { lyrics, nothingPlaying, ...track } = TRACKS[this.#index];
     const snapshot = { track, positionMs: this.#position, isPlaying: this.#playing, capturedAt: this.#at };
     await new Promise((resolve) => setTimeout(resolve, 50 + Math.random() * 150));
+    if (nothingPlaying) return null;
     return { ...snapshot, uncertaintyMs: (Date.now() - sentAt) / 2 };
   };
 }

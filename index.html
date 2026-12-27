@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>OpenLyrics</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https:; manifest-src 'self'; connect-src https://api.spotify.com https://accounts.spotify.com https://lrclib.net; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0b0d12">
+  <meta name="color-scheme" content="dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-512.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body data-screen="loading">
+  <main id="welcome">
+    <h1>OpenLyrics</h1>
+    <p>Live lyrics for whatever you’re playing on Spotify.</p>
+    <p id="welcome-error" role="alert"></p>
+    <button id="login" class="primary" type="button">Log in with Spotify</button>
+    <button id="demo" type="button">Try the demo</button>
+    <div id="setup" hidden>
+      <p>To turn on login, add your Spotify Client ID to <code>js/config.js</code>, and register this redirect URI in the Spotify dashboard:</p>
+      <code id="redirect-uri"></code>
+    </div>
+  </main>
+
+  <main id="player">
+    <header>
+      <img id="art" alt="" hidden>
+      <div class="track">
+        <h1 id="title"></h1>
+        <p id="artist"></p>
+      </div>
+      <p id="sleep-note" hidden>Screen may sleep. Tap to keep it on.</p>
+    </header>
+    <div id="lyrics"></div>
+    <div id="status" role="status" hidden>
+      <span id="status-text"></span>
+      <button id="retry" type="button" hidden>Try again</button>
+    </div>
+    <footer>
+      <div id="demo-controls" class="group" hidden>
+        <button id="demo-back" type="button">−10 s</button>
+        <button id="demo-play" type="button">Play / pause</button>
+        <button id="demo-forward" type="button">+10 s</button>
+        <button id="demo-skip" type="button">Skip</button>
+      </div>
+      <div class="group">
+        <button id="earlier" type="button" aria-label="Show lyrics earlier">Earlier</button>
+        <output id="offset"></output>
+        <button id="later" type="button" aria-label="Show lyrics later">Later</button>
+        <button id="exit" type="button"></button>
+      </div>
+    </footer>
+  </main>
+</body>
+</html>
